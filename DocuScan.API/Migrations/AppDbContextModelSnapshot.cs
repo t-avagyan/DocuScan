@@ -28,6 +28,12 @@ namespace DocuScan.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ExtractedText")
+                        .HasColumnType("text");
+
+                    b.Property<float?>("OcrConfidence")
+                        .HasColumnType("real");
+
                     b.Property<string>("OriginalName")
                         .IsRequired()
                         .HasColumnType("text");

@@ -8,7 +8,7 @@ namespace DocuScan.API.Controllers
     [Route("api/document")]
     public class DocumentController(IWebHostEnvironment environment, AppDbContext context) : ControllerBase
     {
-        private static string[] allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
+        private static readonly string[] allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
 
         [HttpPost]
         public async Task<IActionResult> Create(IFormFile file)
@@ -27,13 +27,15 @@ namespace DocuScan.API.Controllers
             var fileName = Guid.NewGuid() + Path.GetExtension(file.FileName);
             var filePath = Path.Combine(uploadFolder, fileName);
 
-            await using var fileStream = new FileStream(filePath, FileMode.Create);
-            await file.CopyToAsync(fileStream);
+            await using (var fileStream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(fileStream);
+            }
 
             var document = new Document
             {
                 Id = Guid.NewGuid(),
-                OriginalName = file.FileName,
+                OriginalName = Path.GetFileName(file.FileName),
                 StoredName = fileName,
                 Status = Enums.DocumentStatus.Uploaded
             };

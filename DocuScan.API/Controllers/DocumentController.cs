@@ -7,7 +7,8 @@ namespace DocuScan.API.Controllers
 {
     [ApiController]
     [Route("api/document")]
-    public class DocumentController(IWebHostEnvironment environment, AppDbContext context, OcrService service) : ControllerBase
+    public class DocumentController(IWebHostEnvironment environment, AppDbContext context,
+        OcrService service, AiService aiService) : ControllerBase
     {
         private static readonly string[] allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
 
@@ -41,17 +42,21 @@ namespace DocuScan.API.Controllers
                 Status = Enums.DocumentStatus.Uploaded
             };
 
+            string? result = null;
+
             if(Path.GetExtension(fileName).ToLowerInvariant() is not ".pdf")
             {
                 document.ExtractedText = service.ExtractText(filePath, out var confidence);
                 document.OcrConfidence = confidence;
                 document.Status = Enums.DocumentStatus.Processed;
+
+                result = await aiService.AnalyzeAsync(document.ExtractedText);
             }
 
             await context.Documents.AddAsync(document);
             await context.SaveChangesAsync();
 
-            return Ok(new { document.Id, document.OriginalName, document.ExtractedText, document.OcrConfidence});
+            return Ok(new { document.Id, document.OriginalName, document.ExtractedText, document.OcrConfidence, result}); 
         }
     }
 }

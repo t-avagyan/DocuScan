@@ -1,12 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing.Constraints;
-using System.Net.NetworkInformation;
+﻿using DocuScan.API.Data;
+using DocuScan.API.Entities;
+using Microsoft.AspNetCore.Mvc;
 
 namespace DocuScan.API.Controllers
 {
     [ApiController]
-    [Route("api/documents")]
-    public class DocumentController(IWebHostEnvironment environment) : ControllerBase
+    [Route("api/document")]
+    public class DocumentController(IWebHostEnvironment environment, AppDbContext context) : ControllerBase
     {
         private static string[] allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
 
@@ -30,7 +30,18 @@ namespace DocuScan.API.Controllers
             await using var fileStream = new FileStream(filePath, FileMode.Create);
             await file.CopyToAsync(fileStream);
 
-            return Ok(new { Id = fileName, file.FileName });
+            var document = new Document
+            {
+                Id = Guid.NewGuid(),
+                OriginalName = file.FileName,
+                StoredName = fileName,
+                Status = Enums.DocumentStatus.Uploaded
+            };
+
+            await context.Documents.AddAsync(document);
+            await context.SaveChangesAsync();
+
+            return Ok(new { document.Id, document.OriginalName });
         }
     }
 }

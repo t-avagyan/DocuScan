@@ -28,7 +28,13 @@ namespace DocuScan.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Company")
+                        .HasColumnType("text");
+
                     b.Property<string>("ExtractedText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvoiceDate")
                         .HasColumnType("text");
 
                     b.Property<float?>("OcrConfidence")
@@ -43,6 +49,12 @@ namespace DocuScan.API.Migrations
 
                     b.Property<string>("StoredName")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Total")
                         .HasColumnType("text");
 
                     b.Property<DateTime>("UploadedAt")

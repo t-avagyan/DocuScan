@@ -1,5 +1,6 @@
 ﻿using DocuScan.API.Data;
 using DocuScan.API.Entities;
+using DocuScan.API.Models;
 using DocuScan.API.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,7 +43,7 @@ namespace DocuScan.API.Controllers
                 Status = Enums.DocumentStatus.Uploaded
             };
 
-            string? result = null;
+           InvoiceData? result = null;
 
             if(Path.GetExtension(fileName).ToLowerInvariant() is not ".pdf")
             {
@@ -51,6 +52,11 @@ namespace DocuScan.API.Controllers
                 document.Status = Enums.DocumentStatus.Processed;
 
                 result = await aiService.AnalyzeAsync(document.ExtractedText);
+
+                document.Company = result?.Company;
+                document.InvoiceDate = result?.Date;
+                document.Total = result?.Total;
+                document.Summary = result?.Summary;
             }
 
             await context.Documents.AddAsync(document);

@@ -3,6 +3,7 @@ using DocuScan.API.Entities;
 using DocuScan.API.Models;
 using DocuScan.API.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace DocuScan.API.Controllers
 {
@@ -11,7 +12,7 @@ namespace DocuScan.API.Controllers
     public class DocumentController(IWebHostEnvironment environment, AppDbContext context,
         OcrService service, AiService aiService) : ControllerBase
     {
-        private static readonly string[] allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
+        private static readonly string[] allowedExtensions = [".jpg", ".jpeg", ".png"];
 
         [HttpPost]
         public async Task<IActionResult> Create(IFormFile file)
@@ -20,7 +21,7 @@ namespace DocuScan.API.Controllers
                 return BadRequest("File is empty.");
 
             if (!allowedExtensions.Contains(Path.GetExtension(file.FileName).ToLowerInvariant()))
-                return BadRequest("Not allwoed file type.");
+                return BadRequest("Not allowed file type.");
 
             if (file.Length > 10 * 1024 * 1024)
                 return BadRequest("File is too large.");
@@ -47,12 +48,20 @@ namespace DocuScan.API.Controllers
 
             if(Path.GetExtension(fileName).ToLowerInvariant() is not ".pdf")
             {
-                document.ExtractedText = service.ExtractText(filePath, out var confidence);
-                document.OcrConfidence = confidence;
-                document.Status = Enums.DocumentStatus.Processed;
+                try
+                {
+                    document.ExtractedText = service.ExtractText(filePath, out var confidence);
+                    document.OcrConfidence = confidence;
 
-                result = await aiService.AnalyzeAsync(document.ExtractedText);
-
+                    result = await aiService.AnalyzeAsync(document.ExtractedText);
+                    
+                    document.Status = Enums.DocumentStatus.Processed;
+                }
+                catch
+                {
+                    document.Status = Enums.DocumentStatus.Failed;
+                }
+                
                 document.Company = result?.Company;
                 document.InvoiceDate = result?.Date;
                 document.Total = result?.Total;
@@ -62,7 +71,26 @@ namespace DocuScan.API.Controllers
             await context.Documents.AddAsync(document);
             await context.SaveChangesAsync();
 
-            return Ok(new { document.Id, document.OriginalName, document.ExtractedText, document.OcrConfidence, result}); 
+            return Ok(new { document.Status, document.Id, document.OriginalName, document.ExtractedText, document.OcrConfidence, result}); 
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<ActionResult<Document>> GetByIdAsync(Guid id)
+        { 
+            var result = await context.Documents.FirstOrDefaultAsync(d => d.Id == id);
+
+            if (result is null)
+                return NotFound($"Document with id {id} does not exist.");
+
+            return Ok(result);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<Document>>> GetAllAsync()
+        {
+            var result = await context.Documents.ToListAsync();
+
+            return Ok(result);
         }
     }
 }

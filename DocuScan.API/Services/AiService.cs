@@ -23,6 +23,8 @@ namespace DocuScan.API.Services
                 generationConfig = new {responseMimeType = "application/json"}
             };
 
+            
+
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
             request.Headers.Add("x-goog-api-key", configuration["Gemini:ApiKey"]);
             request.Content = JsonContent.Create(body);
@@ -38,9 +40,9 @@ namespace DocuScan.API.Services
             var textResult = parts.GetProperty("text");
             var result = textResult.GetString();
 
-            var options = new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
             };
 
             return JsonSerializer.Deserialize<InvoiceData>(result!, options);
